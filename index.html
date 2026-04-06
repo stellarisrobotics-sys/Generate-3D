@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Smart Product Designer</title>
+  <style>
+    body { margin:0; overflow:hidden; }
+    #ui { position:absolute; top:10px; left:10px; z-index:1; background:white; padding:10px; }
+  </style>
+</head>
+<body>
+<div id="ui">
+  <input type="text" id="prompt" placeholder="Enter smart product prompt" size="40">
+  <button onclick="generateProduct()">Generate</button>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.155.0/build/three.min.js"></script>
+<script>
+let scene, camera, renderer;
+
+init();
+
+function init() {
+    scene = new THREE.Scene();
+    camera = new THREE.PerspectiveCamera(70, window.innerWidth/window.innerHeight, 0.1, 100);
+    camera.position.set(5,5,5);
+    camera.lookAt(0,0,0);
+
+    renderer = new THREE.WebGLRenderer({antialias:true});
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    document.body.appendChild(renderer.domElement);
+
+    const light = new THREE.DirectionalLight(0xffffff, 1);
+    light.position.set(10,10,10);
+    scene.add(light);
+
+    const grid = new THREE.GridHelper(10,10);
+    scene.add(grid);
+
+    animate();
+}
+
+function animate() {
+    requestAnimationFrame(animate);
+    renderer.render(scene, camera);
+}
+
+// ----- Mock AI JSON -----
+function generateProduct() {
+    const prompt = document.getElementById("prompt").value;
+    
+    // For first test, we simulate AI JSON
+    const productJSON = {
+        object: "SmartCar",
+        dimensions: [4, 1.8, 1.4],
+        features: ["autonomous sensors", "solar roof", "LED headlights"],
+        position: [0,0,0]
+    };
+
+    buildScene(productJSON);
+}
+
+function buildScene(json) {
+    while(scene.children.length > 2){ // keep light & grid
+        scene.remove(scene.children[2]);
+    }
+
+    const dims = json.dimensions;
+    const pos = json.position;
+
+    // Car body
+    const bodyGeo = new THREE.BoxGeometry(dims[0], dims[2], dims[1]);
+    const bodyMat = new THREE.MeshStandardMaterial({color:0x0077ff});
+    const body = new THREE.Mesh(bodyGeo, bodyMat);
+    body.position.set(pos[0], dims[2]/2 + pos[2], pos[1]);
+    scene.add(body);
+
+    // Wheels
+    const wheelGeo = new THREE.CylinderGeometry(0.3, 0.3, 0.2, 16);
+    const wheelMat = new THREE.MeshStandardMaterial({color:0x222222});
+    const wheelOffsets = [
+        [dims[0]/2-0.3, -dims[2]/2, dims[1]/2-0.1],
+        [dims[0]/2-0.3, -dims[2]/2, -dims[1]/2+0.1],
+        [-dims[0]/2+0.3, -dims[2]/2, dims[1]/2-0.1],
+        [-dims[0]/2+0.3, -dims[2]/2, -dims[1]/2+0.1]
+    ];
+    wheelOffsets.forEach((off)=>{
+        const wheel = new THREE.Mesh(wheelGeo, wheelMat);
+        wheel.rotation.x = Math.PI/2;
+        wheel.position.set(pos[0]+off[0], off[1]+pos[2]+dims[2]/2, pos[1]+off[2]);
+        scene.add(wheel);
+    });
+
+    // Features (spheres)
+    json.features.forEach((feat, idx)=>{
+        const featGeo = new THREE.SphereGeometry(0.1);
+        const featMat = new THREE.MeshStandardMaterial({color:0xff0000});
+        const sphere = new THREE.Mesh(featGeo, featMat);
+        sphere.position.set(pos[0]-dims[0]/4 + 0.3*idx, pos[2]+dims[2], pos[1]);
+        scene.add(sphere);
+    });
+}
+</script>
+</body>
+</html>
